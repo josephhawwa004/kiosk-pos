@@ -681,10 +681,11 @@ async function stockOk() {
   }
   const before = it.stock;
   if (m.mode === 'box') it.stock += n * it.units; else if (m.mode === 'piece') it.stock += n; else it.stock = n;
+  if (it.stock > 0 && it.stock > before) it.off = false; /* adding stock always turns the item ON */
   await saveCatalog();
   const log = (await DB.get('stocklog')) || []; log.push({ ts: Date.now(), id: it.id, name: itemName(it), mode: m.mode, before, after: it.stock }); await DB.set('stocklog', log.slice(-2000));
   closeModal(); rerenderAdmin();
-  toast(`${itemName(it)}: ${before} → ${it.stock}`);
+  toast(`${itemName(it)}: ${before} → ${it.stock}` + (it.stock > 0 && !(it.sell > 0) ? (S.lang === 'ar' ? ' · حط سعر البيع عشان يصير ON' : ' · set a selling price to turn it ON') : ''), it.stock > 0 && !(it.sell > 0));
 }
 
 /* item editor */
