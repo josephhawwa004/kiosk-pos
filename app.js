@@ -569,12 +569,13 @@ async function pinKey(k) {
 
 /* ---------- admin ---------- */
 function adminView() {
-  const tabs = [['items', 'tItems', 'tItemsSub'], ['eod', 'tEod', 'tEodSub'], ['sales', 'tSales', 'tSalesSub'], ['hosp', 'tHosp', 'tHospSub'], ['barista', 'tBarista', 'tBaristaSub'], ['settings', 'tSettings', 'tSettingsSub']];
+  const tabs = [['items', 'tItems', 'tItemsSub'], ['eod', 'tEod', 'tEodSub'], ['sales', 'tSales', 'tSalesSub'], ['hosp', 'tHosp', 'tHospSub'], ['settings', 'tSettings', 'tSettingsSub']];
   const nav = tabs.map(([id, a, b]) => `<button class="sidebtn ${S.admin.tab === id ? 'on' : ''}" data-act="tab" data-id="${id}"><b>${esc(t(a))}</b><small>${esc(t(b))}</small></button>`).join('');
   return `<div class="body"><nav class="side tabs scroll">${nav}</nav><main class="admin scroll" id="adminMain">${adminTabHtml()}</main></div>`;
 }
 let adminCache = null;
 function adminTabHtml() {
+  if (S.admin.tab === 'barista') S.admin.tab = 'items';
   switch (S.admin.tab) {
     case 'items': return itemsTab();
     case 'eod': return reportTab('eod');
