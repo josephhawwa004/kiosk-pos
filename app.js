@@ -1216,6 +1216,23 @@ setInterval(() => { if (dayOf() !== S.today) { S.today = dayOf(); S.dayCount = 0
 const LOCKED = true;
 const UNLOCK_HASH = '9d4c970d7e15fc5460ab14c71ef2e8f1ce6c5072c4bcfd932cf52284ae2d0988';
 function isLocked() { let k = null; try { k = localStorage.getItem('pos-unlock'); } catch (e) {} return LOCKED && k !== UNLOCK_HASH; }
+/* tell the owner's Google Sheet that this tablet is now locked (one row in the stock tab, with the time) */
+async function reportLock() {
+  let done = null; try { done = localStorage.getItem('pos-lock-reported'); } catch (e) {}
+  if (done) return;
+  const send = async () => {
+    if (!navigator.onLine) return false;
+    try {
+      if (!DB.db) await DB.open();
+      const st = await DB.get('settings');
+      if (!st || !st.sheetUrl) return true;
+      const res = await fetch(st.sheetUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: cleanKey(st.sheetKey), sales: [], stock: [{ name: '🔒 التابلت انقفل', stock: 0, units: '', on: 'LOCKED' }] }) });
+      const out = await res.json(); return !!out.ok;
+    } catch (e) { return false; }
+  };
+  const loop = async () => { if (await send()) { try { localStorage.setItem('pos-lock-reported', '1'); } catch (e) {} } else setTimeout(loop, 60000); };
+  loop();
+}
 function showLock() {
   S.locked = true;
   document.body.style.zoom = '';
@@ -1234,6 +1251,7 @@ function showLock() {
     else document.getElementById('unlockMsg').textContent = 'الكود غلط';
   };
   document.getElementById('unlockBtn').onclick = go;
+  reportLock();
   document.getElementById('unlockIn').onkeydown = (e) => { if (e.key === 'Enter') go(); };
 }
 
