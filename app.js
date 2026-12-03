@@ -221,6 +221,7 @@ function groupMatches(g, q) {
 /* ---------- fit to screen: the layout is designed for 1280x700 and scales down to any smaller tablet screen ---------- */
 const DESIGN_W = 1280, DESIGN_H = 700;
 function fitScreen() {
+  if (S.locked) return;
   const b = document.body;
   const apply = (z) => {
     b.style.zoom = z === 1 ? '' : String(z);
@@ -967,6 +968,7 @@ function forSheet(s0) {
 /* tablet keyboards add capitals, Arabic digits or spaces: the secret is always plain lowercase */
 const cleanKey = (k) => String(k || '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660).replace(/[\u06F0-\u06F9]/g, (d) => d.charCodeAt(0) - 0x6F0).replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s+/g, '').toLowerCase();
 async function syncNow(manual) {
+  if (S.locked) return;
   if (syncing) return;
   if (!S.settings.sheetUrl) { if (manual) toast(S.lang === 'ar' ? 'الشيت مش مربوط · اربطه من الإعدادات' : 'Link the sheet in Settings', true); return; }
   if (!navigator.onLine) { if (manual) toast(S.lang === 'ar' ? 'ما في إنترنت · بيترفع لحاله لما يرجع' : 'Offline · will upload when online', true); return; }
@@ -1210,9 +1212,39 @@ window.addEventListener('offline', refreshHeader);
 setInterval(() => { if (navigator.onLine) syncNow(); }, 60000);
 setInterval(() => { if (dayOf() !== S.today) { S.today = dayOf(); S.dayCount = 0; } }, 30000);
 
+/* ---------- system lock: the app stays closed on this device until the owner's code is entered ---------- */
+const LOCKED = true;
+const UNLOCK_HASH = '9d4c970d7e15fc5460ab14c71ef2e8f1ce6c5072c4bcfd932cf52284ae2d0988';
+function isLocked() { let k = null; try { k = localStorage.getItem('pos-unlock'); } catch (e) {} return LOCKED && k !== UNLOCK_HASH; }
+function showLock() {
+  S.locked = true;
+  document.body.style.zoom = '';
+  document.body.innerHTML = `<div style="position:fixed;inset:0;background:#0b0b0c;color:#fff;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Sans Arabic',sans-serif;direction:rtl;z-index:99999">
+    <div style="text-align:center;max-width:520px;padding:32px">
+      <div style="width:96px;height:96px;border-radius:24px;background:linear-gradient(135deg,#ff7a00,#e8200c);display:flex;align-items:center;justify-content:center;margin:0 auto 24px;font-size:48px">🔒</div>
+      <h1 style="font-size:38px;margin:0 0 12px">النظام موقوف</h1>
+      <p style="font-size:20px;color:#b9b5ac;margin:0 0 32px">هذا النظام متوقف عن العمل على هذا الجهاز.<br>للتشغيل تواصل مع المطوّر.</p>
+      <input id="unlockIn" type="password" inputmode="numeric" placeholder="كود التفعيل" style="width:100%;box-sizing:border-box;font-size:24px;padding:16px;border-radius:14px;border:2px solid #333;background:#16161a;color:#fff;text-align:center;font-family:inherit">
+      <button id="unlockBtn" style="margin-top:14px;width:100%;font-size:22px;padding:16px;border:0;border-radius:14px;background:linear-gradient(135deg,#ff7a00,#e8200c);color:#fff;font-weight:700;font-family:inherit">تفعيل</button>
+      <p id="unlockMsg" style="color:#ff6b5b;font-size:18px;min-height:24px;margin-top:12px"></p>
+    </div></div>`;
+  const go = async () => {
+    const v = document.getElementById('unlockIn').value.trim();
+    if (v && (await sha(v)) === UNLOCK_HASH) { try { localStorage.setItem('pos-unlock', UNLOCK_HASH); } catch (e) {} location.reload(); }
+    else document.getElementById('unlockMsg').textContent = 'الكود غلط';
+  };
+  document.getElementById('unlockBtn').onclick = go;
+  document.getElementById('unlockIn').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+
 /* ---------- start ---------- */
 (async function start() {
   try {
+    if (isLocked()) {
+      showLock();
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => { if (navigator.onLine) reg.update().catch(() => {}); }).catch(() => {});
+      return;
+    }
     await loadAll();
     S.today = dayOf();
     render();
