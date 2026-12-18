@@ -1238,11 +1238,11 @@ function showLock() {
   document.body.style.zoom = '';
   document.body.innerHTML = `<div style="position:fixed;inset:0;background:#0b0b0c;color:#fff;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Sans Arabic',sans-serif;direction:rtl;z-index:99999">
     <div style="text-align:center;max-width:520px;padding:32px">
-      <div style="width:96px;height:96px;border-radius:24px;background:linear-gradient(135deg,#ff7a00,#e8200c);display:flex;align-items:center;justify-content:center;margin:0 auto 24px;font-size:48px">🔒</div>
+      <div style="width:96px;height:96px;border-radius:24px;background:linear-gradient(135deg,#5B9BF8,#1E4FC2);display:flex;align-items:center;justify-content:center;margin:0 auto 24px;font-size:48px">🔒</div>
       <h1 style="font-size:38px;margin:0 0 12px">النظام موقوف</h1>
       <p style="font-size:20px;color:#b9b5ac;margin:0 0 32px">هذا النظام متوقف عن العمل على هذا الجهاز.<br>للتشغيل تواصل مع المطوّر.</p>
       <input id="unlockIn" type="password" inputmode="numeric" placeholder="كود التفعيل" style="width:100%;box-sizing:border-box;font-size:24px;padding:16px;border-radius:14px;border:2px solid #333;background:#16161a;color:#fff;text-align:center;font-family:inherit">
-      <button id="unlockBtn" style="margin-top:14px;width:100%;font-size:22px;padding:16px;border:0;border-radius:14px;background:linear-gradient(135deg,#ff7a00,#e8200c);color:#fff;font-weight:700;font-family:inherit">تفعيل</button>
+      <button id="unlockBtn" style="margin-top:14px;width:100%;font-size:22px;padding:16px;border:0;border-radius:14px;background:linear-gradient(135deg,#5B9BF8,#1E4FC2);color:#fff;font-weight:700;font-family:inherit">تفعيل</button>
       <p id="unlockMsg" style="color:#ff6b5b;font-size:18px;min-height:24px;margin-top:12px"></p>
     </div></div>`;
   const go = async () => {
