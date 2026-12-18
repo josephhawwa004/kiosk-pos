@@ -1213,7 +1213,7 @@ setInterval(() => { if (navigator.onLine) syncNow(); }, 60000);
 setInterval(() => { if (dayOf() !== S.today) { S.today = dayOf(); S.dayCount = 0; } }, 30000);
 
 /* ---------- system lock: the app stays closed on this device until the owner's code is entered ---------- */
-const LOCKED = true;
+const LOCKED = false;
 const UNLOCK_HASH = '9d4c970d7e15fc5460ab14c71ef2e8f1ce6c5072c4bcfd932cf52284ae2d0988';
 function isLocked() { let k = null; try { k = localStorage.getItem('pos-unlock'); } catch (e) {} return LOCKED && k !== UNLOCK_HASH; }
 /* tell the owner's Google Sheet that this tablet is now locked (one row in the stock tab, with the time) */
