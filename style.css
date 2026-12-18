@@ -440,3 +440,6 @@ html[data-theme=dark] .cpnote.ok{background:#12301C;color:#7EE2A0;border-color:#
 .cashpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .cashpick .segbtn{height:84px;font-size:22px}
 .hbtn.cashier b{color:#8AB4FF}
+
+/* checkout button: black text (user request) */
+.btn.primary.big,html[data-theme=dark] .btn.primary.big,.btn.primary.big:disabled{color:#0B0C0F}
