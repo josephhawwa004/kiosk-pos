@@ -166,6 +166,7 @@ async function loadAll() {
     if (!Object.values(cat.items).some((i) => i.groupId === 'jojo')) cat.groups = cat.groups.filter((x) => x.id !== 'jojo');
   }
   if (cat.seedVersion < 28) mergeItems(cat, [{ g: 'bm', keep: 'bm-1', ids: ['bm-1', 'bm-3'], ar: '250 مل ونكهات', en: '250 ml & Flavours', img: 'img/bm-250-mix.webp' }, { g: 'rabie', keep: 'rabie-1', ids: ['rabie-1', 'rabie-2'], ar: null, en: null, img: 'img/rabie-mix.webp' }]); /* v28: BM 250 ml and flavours become one item; Al Rabie one item */
+  if (cat.seedVersion < 29) mergeItems(cat, [{ g: 'lion', keep: 'lion-1', ids: ['lion-1', 'lion-2'], ar: null, en: null, img: 'img/lion-mix.webp' }]); /* v29: Lion bar black and white become one item */
   if (cat.seedVersion < 17) { /* v17: Barista section first, above Water */
     if (!cat.cats.some((c) => c.id === 'barista')) cat.cats.unshift({ id: 'barista', ar: 'باريستا', en: 'Barista' });
   }
