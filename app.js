@@ -593,17 +593,17 @@ function itemsTab() {
   const q = S.admin.q.trim();
   const all = Object.values(S.items);
   const onN = all.filter(isAvail).length, lowN = lowItems().length;
-  const needN = all.filter((i) => !(i.sell > 0) || (!isBarista(i) && !(i.units > 0))).length;
-  const chips = [{ id: 'all', ar: 'الكل', en: 'All' }, ...S.cats, { id: 'need', ar: 'ناقصها معلومات', en: 'Missing info' }, { id: 'low', ar: 'قربت تخلص', en: 'Low stock' }]
+  const needN = all.filter((i) => !(i.sell > 0)).length;
+  const chips = [{ id: 'all', ar: 'الكل', en: 'All' }, ...S.cats, { id: 'need', ar: 'ناقصها سعر', en: 'No price' }, { id: 'low', ar: 'قربت تخلص', en: 'Low stock' }]
     .map((c) => `<button class="chip ${S.admin.cat === c.id ? 'on' : ''}" data-act="acat" data-id="${c.id}">${esc(L(c.ar, c.en))}</button>`).join('');
   const gs = S.groups.filter((g) => (S.admin.cat === 'all' || ['need', 'low'].includes(S.admin.cat) || g.cat === S.admin.cat) && groupMatches(g, q)).sort((a, b) => a.order - b.order);
   let rows = '';
   for (const g of gs) {
     let its = itemsOf(g.id);
-    if (S.admin.cat === 'need') its = its.filter((i) => !(i.sell > 0) || (!isBarista(i) && !(i.units > 0)));
+    if (S.admin.cat === 'need') its = its.filter((i) => !(i.sell > 0));
     if (S.admin.cat === 'low') its = its.filter((i) => i.stock > 0 && i.stock <= lowLimit(i));
     if (!its.length) continue;
-    if (its.length > 1) rows += `<tr class="grp"><td colspan="8" class="s"><div class="namecell"><input class="nameinp grpname" id="gname-${g.id}" value="${esc(g.ar)}" data-chg="gname" data-id="${g.id}" aria-label="group name"><span>${esc(t('flavors', its.length))}</span></div></td></tr>`;
+    if (its.length > 1) rows += `<tr class="grp"><td colspan="5" class="s"><div class="namecell"><input class="nameinp grpname" id="gname-${g.id}" value="${esc(g.ar)}" data-chg="gname" data-id="${g.id}" aria-label="group name"><span>${esc(t('flavors', its.length))}</span></div></td></tr>`;
     for (const it of its) {
       const c = unitCost(it), p = it.sell > 0 && c != null ? it.sell - c : null;
       const on = isAvail(it), st = it.stock;
@@ -612,27 +612,21 @@ function itemsTab() {
       rows += `<tr class="${on ? '' : 'off'}">
         <td class="s"><div class="namecell"><div class="thumb"><img src="${esc(it.img)}" alt=""></div><div class="grow"><input class="nameinp" id="vname-${it.id}" value="${esc(its.length > 1 ? (it.ar || '') : g.ar)}" data-chg="${its.length > 1 ? 'vname' : 'gname'}" data-id="${its.length > 1 ? it.id : g.id}" aria-label="name"><small>${esc(its.length > 1 ? L(g.ar, g.en) : L(S.cats.find((x) => x.id === g.cat)?.ar, S.cats.find((x) => x.id === g.cat)?.en))}</small></div>
           <button class="btn sm" data-act="editItem" data-id="${it.id}" style="margin-inline-start:auto">${S.lang === 'ar' ? 'تعديل' : 'Edit'}</button></div></td>
-${isBarista(it) ? `<td class="num" style="color:var(--muted)">—</td><td class="num" style="color:var(--muted)">—</td><td class="num" style="color:var(--muted)">—</td>` : `        <td><input class="ti num" id="box-${it.id}" inputmode="decimal" value="${jd(it.box)}" data-chg="box" data-id="${it.id}" aria-label="box price"></td>
-        <td><input class="ti u num ${it.units > 0 ? '' : 'need'}" id="units-${it.id}" inputmode="numeric" value="${it.units > 0 ? it.units : ''}" placeholder="؟" data-chg="units" data-id="${it.id}" aria-label="pieces per box"></td>
-        <td><input class="ti num" id="cost-${it.id}" inputmode="decimal" value="${c == null ? '' : jd(c)}" placeholder="—" data-chg="cost" data-id="${it.id}" ${it.units > 0 ? '' : 'disabled'} aria-label="unit cost"></td>
-`}
         <td><input class="ti num ${it.sell > 0 ? '' : 'need'}" id="sell-${it.id}" inputmode="decimal" value="${it.sell > 0 ? jd(it.sell) : ''}" placeholder="؟" data-chg="sell" data-id="${it.id}" aria-label="selling price"></td>
-${isBarista(it) ? `<td class="num" style="color:var(--muted)">—</td>` : `        <td class="num ${p == null ? '' : p >= 0 ? 'pos' : 'neg'}">${p == null ? '—' : jd(p)}</td>
-`}
-${isBarista(it) ? `<td class="num" style="color:var(--muted)">${S.lang === 'ar' ? 'مفتوح' : 'Always open'}</td>` : `        <td><div class="stk"><div class="v"><span class="num ${stCls}">${st} ${S.lang === 'ar' ? 'حبة' : 'pcs'}</span><small>${esc(bx)}</small></div>
-          <div class="bs"><button class="btn sm" data-act="stock" data-mode="box" data-id="${it.id}">+ ${S.lang === 'ar' ? 'صندوق' : 'Box'}</button><button class="btn sm" data-act="stock" data-mode="piece" data-id="${it.id}">+ ${S.lang === 'ar' ? 'حبة' : 'Pcs'}</button></div>
+${isBarista(it) ? `<td class="num" style="color:var(--muted)">${S.lang === 'ar' ? 'مفتوح' : 'Always open'}</td>` : `        <td><div class="stk"><div class="v"><span class="num ${stCls}">${st} ${S.lang === 'ar' ? 'حبة' : 'pcs'}</span></div>
+          <div class="bs"><button class="btn sm" data-act="stock" data-mode="piece" data-id="${it.id}">+ ${S.lang === 'ar' ? 'حبة' : 'Pcs'}</button></div>
           <button class="btn sm" data-act="stock" data-mode="set" data-id="${it.id}" title="جرد">${S.lang === 'ar' ? 'جرد' : 'Count'}</button></div></td>
 `}
         <td><button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="toggle" data-id="${it.id}"><i></i><span>${on ? 'ON' : 'OFF'}</span></button></td></tr>`;
     }
   }
-  return `<div class="ahead"><div><h1>${esc(t('tItems'))}</h1><p>${S.lang === 'ar' ? 'عدّل سعر الصندوق، عدد الحبات، تكلفة الحبة أو سعر البيع، والباقي بيتحدّث لحاله. السعر الجديد بيمشي على المبيعات الجاية بس.' : 'Edit box price, pieces, unit cost or selling price; the rest updates. New prices apply to future sales only.'}</p></div>
+  return `<div class="ahead"><div><h1>${esc(t('tItems'))}</h1><p>${S.lang === 'ar' ? 'اكتب سعر البيع وعدّ المخزون بالحبة. السعر الجديد بيمشي على المبيعات الجاية بس.' : 'Enter the selling price and count stock in pieces. New prices apply to future sales only.'}</p></div>
       <button class="btn primary" data-act="newItem">+ ${S.lang === 'ar' ? 'صنف جديد' : 'New item'}</button></div>
     <div class="kpis k3"><div class="kpi"><span>${S.lang === 'ar' ? 'أصناف ON' : 'Items ON'}</span><b class="num">${onN}</b></div>
-      <button class="kpi lowkpi" data-act="acat" data-id="low"><span>${S.lang === 'ar' ? `قربت تخلص (${lowBoxes()} كرتونة أو أقل)` : `Low stock (${lowBoxes()} boxes or less)`}</span><b class="num low">${lowN}</b></button>
-      <div class="kpi"><span>${S.lang === 'ar' ? 'ناقصها سعر بيع أو عدد حبات' : 'Missing price or pieces'}</span><b class="num" style="color:var(--acc)">${needN}</b></div></div>
+      <button class="kpi lowkpi" data-act="acat" data-id="low"><span>${S.lang === 'ar' ? 'قربت تخلص' : 'Low stock'}</span><b class="num low">${lowN}</b></button>
+      <div class="kpi"><span>${S.lang === 'ar' ? 'ناقصها سعر بيع' : 'Missing price'}</span><b class="num" style="color:var(--acc)">${needN}</b></div></div>
     <div class="toolbar"><label class="search">${ICON.search}<input id="aq" type="search" placeholder="${esc(t('search'))}" value="${esc(S.admin.q)}" data-in="aq"></label><div class="chips">${chips}</div></div>
-    <div class="card"><table class="tbl"><thead><tr><th class="s" style="width:28%">${S.lang === 'ar' ? 'الصنف' : 'Item'}</th><th>${S.lang === 'ar' ? 'سعر الصندوق' : 'Box price'}</th><th>${S.lang === 'ar' ? 'حبات' : 'Pcs'}</th><th>${S.lang === 'ar' ? 'تكلفة الحبة' : 'Unit cost'}</th><th>${S.lang === 'ar' ? 'سعر البيع' : 'Price'}</th><th>${S.lang === 'ar' ? 'ربح الحبة' : 'Profit'}</th><th>${S.lang === 'ar' ? 'المخزون' : 'Stock'}</th><th>ON / OFF</th></tr></thead><tbody>${rows || `<tr><td colspan="8" style="height:120px;color:var(--muted)">${esc(t('noResults'))}</td></tr>`}</tbody></table></div>
+    <div class="card"><table class="tbl"><thead><tr><th class="s" style="width:28%">${S.lang === 'ar' ? 'الصنف' : 'Item'}</th><th>${S.lang === 'ar' ? 'سعر البيع' : 'Price'}</th><th>${S.lang === 'ar' ? 'المخزون' : 'Stock'}</th><th>ON / OFF</th></tr></thead><tbody>${rows || `<tr><td colspan="4" style="height:120px;color:var(--muted)">${esc(t('noResults'))}</td></tr>`}</tbody></table></div>
     <p class="note">${S.lang === 'ar' ? 'لما مخزون أي صنف يوصل صفر بيصير OFF لحاله، وبيرجع ON لما تضيف كمية. والصنف بدون سعر بيع ما بينباع.' : 'Items at zero stock turn OFF automatically and come back ON when you add stock. Items without a price cannot be sold.'}</p>`;
 }
 
@@ -706,8 +700,6 @@ function itemModal(id) {
         <div class="field"><label for="fGen">${A ? 'الاسم بالإنجليزي' : 'Name (English)'}</label><input class="inp" id="fGen" dir="ltr" value="${esc(g ? g.en : '')}"></div></div>
       <div class="row2"><div class="field"><label for="fVar">${A ? 'النكهة (اختياري)' : 'Flavour (optional)'}</label><input class="inp" id="fVar" value="${esc(it ? it.ar || '' : '')}"></div>
         <div class="field"><label for="fVen">${A ? 'النكهة بالإنجليزي' : 'Flavour (English)'}</label><input class="inp" id="fVen" dir="ltr" value="${esc(it ? it.en || '' : '')}"></div></div>
-      <div class="row2"><div class="field"><label for="fBox">${A ? 'سعر الصندوق (د.أ)' : 'Box price (JD)'}</label><input class="inp num" id="fBox" inputmode="decimal" value="${it ? jd(it.box) : ''}"></div>
-        <div class="field"><label for="fUnits">${A ? 'عدد الحبات بالصندوق' : 'Pieces per box'}</label><input class="inp num" id="fUnits" inputmode="numeric" value="${it && it.units ? it.units : ''}"></div></div>
       <div class="row2"><div class="field"><label for="fSell">${A ? 'سعر بيع الحبة (د.أ)' : 'Selling price (JD)'}</label><input class="inp num" id="fSell" inputmode="decimal" value="${it && it.sell ? jd(it.sell) : ''}"></div>
         <div class="field"><label>${A ? 'الصورة' : 'Photo'}</label><div class="imgpick"><div class="thumb" id="fImgPrev">${it ? `<img src="${esc(it.img)}" alt="">` : ''}</div><label class="btn sm">${A ? 'اختار صورة' : 'Choose photo'}<input type="file" accept="image/*" id="fImg" class="sr"></label></div></div></div>
       <div class="err" id="fErr"></div>
@@ -733,9 +725,8 @@ async function saveItem() {
   const m = S.modal, A = S.lang === 'ar';
   const gsel = $('#fGroup').value, cat = $('#fCat').value, gar = $('#fGar').value.trim(), gen = $('#fGen').value.trim();
   const vAr = $('#fVar').value.trim(), vEn = $('#fVen').value.trim();
-  const box = toFils($('#fBox').value || '0'), units = parseInt($('#fUnits').value, 10), sell = $('#fSell').value.trim() ? toFils($('#fSell').value) : null;
+  const _old = m.id ? S.items[m.id] : null, box = _old ? _old.box : null, units = _old ? _old.units : NaN, sell = $('#fSell').value.trim() ? toFils($('#fSell').value) : null;
   if (!gar) { $('#fErr').textContent = A ? 'اكتب اسم الصنف' : 'Enter a name'; return; }
-  if (box == null) { $('#fErr').textContent = A ? 'سعر الصندوق غلط' : 'Invalid box price'; return; }
   if (!m.img && !m.id) { m.img = 'icons/icon-192.png'; }
   let gid = gsel;
   if (gsel === '__new') { gid = 'g' + uid(); S.groups.push({ id: gid, ar: gar, en: gen, cat, order: S.groups.length }); }
