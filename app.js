@@ -417,7 +417,7 @@ document.addEventListener('pointerdown', () => { if (SND.ctx && SND.ctx.state ==
 function pickCashier() {
   const A = A2(); S.modal = { kind: 'cashier' };
   openModal(`<div class="modal narrow" role="dialog" aria-label="cashier">
-    <div class="mhead"><div class="grow"><b>${A ? 'مين على الكاش؟' : 'Who is on the till?'}</b><small>${A ? 'اختار اسمك وادخل كلمة سرك' : 'Pick your name and enter your password'}</small></div>${S.settings.cashier ? `<button class="close" data-act="closeModal" aria-label="close">${ICON.x}</button>` : ''}</div>
+    <div class="mhead"><div class="grow"><b>${A ? 'مين على الكاش؟' : 'Who is on the till?'}</b><small>${A ? (S.settings.pinsOn === true ? 'اختار اسمك وادخل كلمة سرك' : 'اختار اسمك') : (S.settings.pinsOn === true ? 'Pick your name and enter your password' : 'Pick your name')}</small></div>${S.settings.cashier ? `<button class="close" data-act="closeModal" aria-label="close">${ICON.x}</button>` : ''}</div>
     <div class="mbody"><div class="cashpick">${ADMINS.map((d) => `<button class="segbtn ${S.settings.cashier === d.id ? 'on' : ''}" data-act="cashierAs" data-id="${d.id}">${esc(L(d.ar, d.en))}</button>`).join('')}</div></div></div>`);
 }
 function cashierAs(id) {
@@ -548,6 +548,11 @@ function toast(msg, bad, ms) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').innerHTML = ''; }, ms || 2600);
 }
 function askPin(sub, onOk, code, title, only) {
+  if (!code && S.settings.pinsOn !== true) { /* passwords switched off in Settings: go straight through */
+    const who = ADMINS.find((d) => d.id === (only || S.settings.cashier)) || ADMINS[0];
+    if (S.modal && S.modal.kind !== 'pin') closeModal();
+    onOk(who.ar); return;
+  }
   S.modal = { kind: 'pin', val: '', sub, onOk, err: '', code, title, only };
   drawPin();
 }
@@ -1011,6 +1016,8 @@ function settingsTab() {
       <div class="field"><label for="sView">${A ? 'رابط فتح الشيت (docs.google.com)' : 'Sheet link to open (docs.google.com)'}</label><input class="inp" id="sView" dir="ltr" value="${esc(sheetViewUrl())}" placeholder="https://docs.google.com/spreadsheets/d/.../edit"></div>
       <p>${A ? 'آخر رفع' : 'Last upload'}: ${esc(last)} · ${A ? 'بالانتظار' : 'pending'}: ${S.pending}</p>
       <div class="actions"><button class="btn primary" data-act="saveSheet" style="flex:1">${A ? 'حفظ' : 'Save'}</button><button class="btn dark" data-act="syncNow" style="flex:1">${A ? 'ارفع هلأ' : 'Upload now'}</button></div></div>
+    <div class="setcard"><h3>${A ? 'كلمات السر' : 'Passwords'}</h3><p>${A ? 'لما تكون موقفة، الكاشير بيختار اسمه بس، والـ Admin والضيافة والخصم بيفتحوا بدون كلمة سر.' : 'When off, the cashier just picks a name, and Admin, hospitality and discount open without a password.'}</p>
+      <div class="actions"><button class="btn ${S.settings.pinsOn === true ? 'primary' : ''}" data-act="togglePins" style="flex:1">${S.settings.pinsOn === true ? (A ? 'كلمات السر: مطلوبة' : 'Passwords: ON') : (A ? 'كلمات السر: موقفة' : 'Passwords: OFF')}</button></div></div>
 ${ADMINS.map((d) => `    <div class="setcard"><h3>${A ? 'كلمة سر' : 'Password'} · ${esc(L(d.ar, d.en))}</h3><p>${A ? `أرقام بس، من 4 لـ 8. بتفتح الـ Admin والضيافة والخصم، وبيتسجل اسم ${d.ar} بالإكسل.` : 'Digits only, 4 to 8. Opens Admin, hospitality and the discount.'}</p>
       <div class="field"><label for="pNew-${d.id}">${A ? 'كلمة السر الجديدة' : 'New password'}</label><input class="inp c num" id="pNew-${d.id}" type="password" inputmode="numeric" maxlength="8"></div>
       <div class="field"><label for="pNew2-${d.id}">${A ? 'أعد كتابتها' : 'Repeat it'}</label><input class="inp c num" id="pNew2-${d.id}" type="password" inputmode="numeric" maxlength="8"></div>
@@ -1142,6 +1149,7 @@ document.addEventListener('click', async (e) => {
     case 'openAdmin': askPin(t('pinAdmin'), () => { S.view = 'admin'; adminCache = null; render(); }); break;
     case 'closeAdmin': S.view = 'sell'; render(); break;
     case 'syncNow': syncNow(true); break;
+    case 'togglePins': S.settings.pinsOn = S.settings.pinsOn !== true; await saveSettings(); adminCache = null; render(); toast(S.settings.pinsOn ? (S.lang === 'ar' ? 'كلمات السر رجعت مطلوبة' : 'Passwords ON') : (S.lang === 'ar' ? 'كلمات السر موقفة' : 'Passwords OFF')); break;
     case 'tab': S.admin.tab = id; adminCache = null; render(); if (id === 'settings') fillStorageInfo(); break;
     case 'acat': S.admin.cat = id; rerenderAdmin(); break;
     case 'toggle': {
