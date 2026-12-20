@@ -211,10 +211,10 @@ const itemName = (it) => { const g = groupOf(it); const gn = g ? L(g.ar, g.en) :
 const unitCost = (it) => (it.units > 0 && it.box != null ? it.box / it.units : null);
 /* barista drinks have a name and a price only: no stock, no box cost */
 const isBarista = (it) => { const g = it && S.groups.find((x) => x.id === it.groupId); return !!g && g.cat === 'barista'; };
-const isAvail = (it) => !it.off && it.sell > 0 && (isBarista(it) || it.stock > 0);
+const isAvail = (it) => !it.off && it.sell > 0; /* items stay sellable at zero stock; stock may go negative */
 const lowBoxes = () => (S.settings.lowBoxes > 0 ? S.settings.lowBoxes : 2);
 const lowLimit = (it) => (it.units > 0 ? it.units * lowBoxes() : 10 * lowBoxes());
-const lowItems = () => Object.values(S.items).filter((i) => !isBarista(i) && !i.off && i.sell > 0 && i.stock > 0 && i.stock <= lowLimit(i));
+const lowItems = () => Object.values(S.items).filter((i) => !isBarista(i) && !i.off && i.sell > 0 && i.stock <= lowLimit(i));
 function groupMatches(g, q) {
   if (!q) return true;
   const hay = [g.ar, g.en, ...itemsOf(g.id).flatMap((i) => [i.ar, i.en])].filter(Boolean).join(' ').toLowerCase();
@@ -374,7 +374,6 @@ function addToCart(id) {
   const it = S.items[id];
   if (!it || !isAvail(it)) return;
   const inCart = S.cart.filter((l) => l.id === id).reduce((a, l) => a + l.qty, 0);
-  if (!isBarista(it) && inCart >= it.stock) { toast(S.lang === 'ar' ? `ما ضل غير ${it.stock} من ${itemName(it)}` : `Only ${it.stock} left`, true); return; }
   const l = S.cart.find((x) => x.id === id);
   if (l) l.qty++; else S.cart.push({ id, name: itemName(it), price: it.sell, qty: 1 });
   S.given = null; S.cashPart = null;
@@ -499,7 +498,7 @@ function setSplit(vals) { PAYS.forEach((p) => { S.split[p] = vals[p] ? (vals[p] 
 /* ---------- saving sales (one atomic write: sale + stock) ---------- */
 async function saveSale(type, who) {
   if (!S.cart.length) return;
-  for (const l of S.cart) { const it = S.items[l.id]; if (!it || (!isBarista(it) && it.stock < l.qty)) { toast(S.lang === 'ar' ? 'المخزون ما بيكفي' : 'Not enough stock', true); return; } }
+  for (const l of S.cart) { const it = S.items[l.id]; if (!it) { toast(S.lang === 'ar' ? 'المخزون ما بيكفي' : 'Not enough stock', true); return; } }
   const now = Date.now();
   const lines = S.cart.map((l) => { const it = S.items[l.id]; const c = unitCost(it); return { id: l.id, name: itemName(it), nameAr: (() => { const g = groupOf(it); return it.ar ? `${g.ar} - ${it.ar}` : g.ar; })(), qty: l.qty, price: l.price, cost: c == null ? null : Math.round(c * 1000) / 1000 }; });
   const sub = lines.reduce((a, l) => a + l.price * l.qty, 0);
@@ -608,7 +607,7 @@ function itemsTab() {
   for (const g of gs) {
     let its = itemsOf(g.id);
     if (S.admin.cat === 'need') its = its.filter((i) => !(i.sell > 0));
-    if (S.admin.cat === 'low') its = its.filter((i) => i.stock > 0 && i.stock <= lowLimit(i));
+    if (S.admin.cat === 'low') its = its.filter((i) => !isBarista(i) && i.stock <= lowLimit(i));
     if (!its.length) continue;
     if (its.length > 1) rows += `<tr class="grp"><td colspan="5" class="s"><div class="namecell"><input class="nameinp grpname" id="gname-${g.id}" value="${esc(g.ar)}" data-chg="gname" data-id="${g.id}" aria-label="group name"><span>${esc(t('flavors', its.length))}</span></div></td></tr>`;
     for (const it of its) {
@@ -1119,7 +1118,7 @@ document.addEventListener('click', async (e) => {
     case 'tile': { const its = itemsOf(id); if (its.length === 1) addToCart(its[0].id); else flavorSheet(id); break; }
     case 'addItem': addToCart(id); break;
     case 'closeModal': closeModal(); break;
-    case 'inc': { const l = S.cart[+el.dataset.i]; const it = S.items[l.id]; if (!isBarista(it) && l.qty >= it.stock) { toast(S.lang === 'ar' ? `ما ضل غير ${it.stock}` : `Only ${it.stock} left`, true); break; } l.qty++; S.given = null; S.cashPart = null; rerenderCart(); break; }
+    case 'inc': { const l = S.cart[+el.dataset.i]; const it = S.items[l.id]; l.qty++; S.given = null; S.cashPart = null; rerenderCart(); break; }
     case 'dec': { const i = +el.dataset.i; if (S.cart[i].qty > 1) S.cart[i].qty--; else S.cart.splice(i, 1); S.given = null; S.cashPart = null; rerenderCart(); break; }
     case 'clearCart': S.cart = []; S.given = null; S.cashPart = null; S.disc = null; rerenderCart(); break;
     case 'pay': if (id === 'cash') { if (S.cart.length) openCashPad(); else { S.pay = 'cash'; rerenderCart(); } break; } S.pay = id; S.given = null; rerenderCart(); break;
@@ -1154,7 +1153,6 @@ document.addEventListener('click', async (e) => {
     case 'acat': S.admin.cat = id; rerenderAdmin(); break;
     case 'toggle': {
       const it = S.items[id];
-      if (it.stock <= 0) { toast(S.lang === 'ar' ? 'المخزون صفر · ضيف كمية ليصير ON' : 'Stock is zero · add stock first', true); break; }
       if (!(it.sell > 0)) { toast(S.lang === 'ar' ? 'حط سعر بيع أول' : 'Set a price first', true); break; }
       it.off = !it.off; await saveCatalog(); rerenderAdmin(); break;
     }
